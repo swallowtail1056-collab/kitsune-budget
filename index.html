@@ -161,8 +161,13 @@ const visCats=(type,hidden,keepId)=>(KCAT[type]||[]).filter(c=>!hidden.includes(
 const getKC=id=>allKC.find(c=>c.id===id)||{label:"Unknown",icon:"❓",color:"#555"};
 const getAT=id=>ATYPE.find(t=>t.id===id)||ATYPE[5];
 const MN=n=>["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][((parseInt(n,10)-1)%12+12)%12];
-const yen=n=>{const v=Math.round(Number(n)||0);return (v<0?"-":"")+"$"+Math.abs(v).toLocaleString("en-US");};
-const yenF=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0}).format(n||0);
+/* Currency: chosen in Settings (default USD). Amounts are not converted; only the symbol changes. */
+const CUR=(()=>{try{const v=JSON.parse(localStorage.getItem("kbe_currency_v1"));return typeof v==="string"&&/^[A-Z]{3}$/.test(v)?v:"USD";}catch{return "USD";}})();
+const curFmt=(()=>{const o={style:"currency",currency:CUR,maximumFractionDigits:0,minimumFractionDigits:0};try{return new Intl.NumberFormat("en-US",Object.assign({currencyDisplay:"narrowSymbol"},o));}catch(e){try{return new Intl.NumberFormat("en-US",o);}catch(e2){return {format:v=>"$"+Math.round(v).toLocaleString("en-US"),formatToParts:()=>[{type:"currency",value:"$"}]};}}})();
+const CURS=(()=>{try{return curFmt.formatToParts(0).find(p=>p.type==="currency").value;}catch{return "$";}})();
+const CURRENCIES=[["USD","US dollar"],["EUR","Euro"],["GBP","British pound"],["CAD","Canadian dollar"],["AUD","Australian dollar"],["NZD","New Zealand dollar"],["MAD","Moroccan dirham"],["DZD","Algerian dinar"],["TND","Tunisian dinar"],["EGP","Egyptian pound"],["SAR","Saudi riyal"],["AED","UAE dirham"],["TRY","Turkish lira"],["INR","Indian rupee"],["PKR","Pakistani rupee"],["BDT","Bangladeshi taka"],["IDR","Indonesian rupiah"],["PHP","Philippine peso"],["MYR","Malaysian ringgit"],["SGD","Singapore dollar"],["JPY","Japanese yen"],["KRW","South Korean won"],["CNY","Chinese yuan"],["MXN","Mexican peso"],["BRL","Brazilian real"],["NGN","Nigerian naira"],["ZAR","South African rand"],["KES","Kenyan shilling"],["CHF","Swiss franc"]];
+const yen=n=>curFmt.format(Math.round(Number(n)||0));
+const yenF=n=>curFmt.format(Number(n)||0);
 const pad2=n=>String(n).padStart(2,"0");
 const localISO=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const toISO=localISO;
@@ -264,7 +269,7 @@ function KakeiboForm({modal,form,setForm,setModal,setDel,onSave,hidden}){
           </button>
         ))}
       </div>
-      <label style={lbl}>{"Amount ($)"}</label>
+      <label style={lbl}>{("Amount ("+CURS+")")}</label>
       <input type="number" inputMode="numeric" placeholder="0" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} style={{...inp,fontSize:28,fontWeight:800,textAlign:"right"}}/>
       <label style={lbl}>{"Category"}</label>
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
@@ -298,7 +303,7 @@ function PayCardSheet({card,banks,onClose,onPay}){
       <h2 style={{margin:"0 0 6px",fontSize:17,fontWeight:800,color:C.text}}>💳 {card.name} {"card payment"}</h2>
       <div style={{fontSize:12,color:C.text3,lineHeight:1.7,marginBottom:16}}>{"Lowers both the bank balance and the card balance. It is not counted as an expense."}</div>
       {banks.length===0?(<div style={{fontSize:13,color:C.text2,marginBottom:16}}>{"There is no bank account to pay from. Please add a bank account first."}</div>):(<>
-        <label style={lbl}>{"Amount paid ($)"}</label>
+        <label style={lbl}>{("Amount paid ("+CURS+")")}</label>
         <input type="number" inputMode="numeric" value={amt} onChange={e=>setAmt(e.target.value)} style={inp}/>
         <label style={lbl}>{"Which account was it paid from?"}</label>
         <div style={{display:"flex",flexDirection:"column",gap:6,marginBottom:14}}>
@@ -337,7 +342,7 @@ function AssetForm({mode,form,setForm,onSave,onClose,onDel}){
           </button>
         ))}
       </div>
-      <label style={lbl}>{"Balance ($)"}</label>
+      <label style={lbl}>{("Balance ("+CURS+")")}</label>
       <input type="number" inputMode="numeric" placeholder="0" value={form.balance} onChange={e=>setForm(f=>({...f,balance:e.target.value}))} style={{...inp,fontSize:20,fontWeight:700,textAlign:"right"}}/>
       <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:10,marginTop:4}}>
         <button onClick={onClose} style={{padding:"14px 0",borderRadius:12,border:"none",cursor:"pointer",fontWeight:700,background:C.bg3,color:C.text2}}>{"Cancel"}</button>
@@ -424,7 +429,7 @@ function FixedForm({form,setForm,isEdit,onSave,onClose,onDel,hidden}){
         {seg("expense",form.type,"Expenses",()=>setForm(f=>({...f,type:"expense",catId:visCats("expense",hidden)[0].id})))}
         {seg("income",form.type,"Income",()=>setForm(f=>({...f,type:"income",catId:visCats("income",hidden)[0].id})))}
       </div>
-      <label style={lbl}>{form.payday?"Usual amount each time (an estimate – you can change it every time)":(form.every>1||form.ppy)?"Amount per payment ($)":"Amount ($)"}</label>
+      <label style={lbl}>{form.payday?"Usual amount each time (an estimate – you can change it every time)":(form.every>1||form.ppy)?("Amount per payment ("+CURS+")"):("Amount ("+CURS+")")}</label>
       <input type="number" inputMode="numeric" placeholder="0" value={form.amount} onChange={e=>setForm(f=>({...f,amount:e.target.value}))} style={{...inp,fontSize:24,fontWeight:800,textAlign:"right"}}/>
       <label style={lbl}>{"Category"}</label>
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:14}}>
@@ -996,9 +1001,9 @@ function CarryPage({carry,onSave,onBack}){
         <div style={{fontSize:11,color:C.text3,lineHeight:1.7,marginBottom:14}}>{mode==="balance"?"Adds the carryover from earlier months to “This month's balance”.":"Shown as “Spendable amount” = this month's income + carryover. The “Income” box on Home becomes “Spendable amount”, and what is left after expenses is shown."}</div>
         <label style={lbl}>{"Count from which month?"}</label>
         <input type="month" value={start} onChange={e=>setStart(e.target.value)} style={inp}/>
-        <label style={lbl}>{"Money you had at the start of that month ($)"}</label>
+        <label style={lbl}>{("Money you had at the start of that month ("+CURS+")")}</label>
         <input type="number" inputMode="numeric" value={open} onChange={e=>setOpen(e.target.value)} style={{...inp,textAlign:"right",fontSize:20,fontWeight:800,marginBottom:6}}/>
-        <div style={{fontSize:11,color:C.text3,lineHeight:1.6}}>{"The money you had when you started the budget (cash and the accounts you use every day, etc.). It is fine to leave it at $0."}</div>
+        <div style={{fontSize:11,color:C.text3,lineHeight:1.6}}>{"The money you had when you started the budget (cash and the accounts you use every day, etc.). It is fine to leave it at 0."}</div>
       </Card>)}
     </div>
   );
@@ -1087,7 +1092,7 @@ function KidGoalForm({onClose,onSave}){
       <div style={{fontSize:18,fontWeight:900,color:C.text,marginBottom:14}}>{"Pick something you want"}</div>
       <input type="text" placeholder={"Name (e.g. Game)"} value={name} maxLength={12} onChange={e=>{setName(e.target.value);setWarn(false);}}
         style={{width:"100%",border:`1.5px solid ${C.border}`,borderRadius:12,padding:"12px",fontSize:16,outline:"none",background:C.bg,color:C.text,marginBottom:12}}/>
-      <input type="number" inputMode="numeric" placeholder={"Price ($)"} value={amt} onChange={e=>{setAmt(e.target.value);setWarn(false);}}
+      <input type="number" inputMode="numeric" placeholder={("Price ("+CURS+")")} value={amt} onChange={e=>{setAmt(e.target.value);setWarn(false);}}
         style={{width:"100%",border:`1.5px solid ${C.border}`,borderRadius:12,padding:"12px",fontSize:20,fontWeight:800,textAlign:"right",outline:"none",background:C.bg,color:C.text,marginBottom:12}}/>
       <div style={{display:"grid",gridTemplateColumns:"repeat(8,1fr)",gap:6,marginBottom:14}}>
         {GOAL_ICONS.map(e=>(<button key={e} onClick={()=>setIc(e)} style={{padding:"6px 0",fontSize:20,borderRadius:10,cursor:"pointer",border:ic===e?`2px solid ${C.wine}`:`1px solid ${C.border}`,background:ic===e?C.wineD:C.bg}}>{e}</button>))}
@@ -1934,6 +1939,14 @@ function App(){
             </div>
           </Card>
         )}
+        <Card style={{display:"flex",alignItems:"center",gap:12}}>
+          <div style={{width:42,height:42,borderRadius:12,background:C.wineD,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>💱</div>
+          <div style={{flex:1,minWidth:0}}><div style={{fontWeight:700,fontSize:14,color:C.text}}>{"Currency"}</div><div style={{fontSize:12,color:C.text3,marginTop:1}}>{"Only the symbol changes. Amounts are not converted."}</div>
+            <select value={CUR} onChange={e=>{try{localStorage.setItem("kbe_currency_v1",JSON.stringify(e.target.value));}catch{}location.reload();}} style={{marginTop:8,width:"100%",padding:"8px 10px",borderRadius:10,border:`1px solid ${C.border}`,background:C.bg3,color:C.text,fontSize:14}}>
+              {CURRENCIES.map(([code,name])=><option key={code} value={code}>{code+" – "+name}</option>)}
+            </select>
+          </div>
+        </Card>
         <Card style={{display:"flex",alignItems:"center",gap:12,cursor:"pointer",border:`1px solid ${C.wine}`}} onClick={()=>setSetView("ms")}>
           <div style={{width:42,height:42,borderRadius:12,background:C.wineD,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>📅</div>
           <div style={{flex:1}}><div style={{fontWeight:700,fontSize:14,color:C.text}}>{"Month start"}</div><div style={{fontSize:12,color:C.text3,marginTop:1}}>{ms.d>1?`Month starts on day ${ms.d}`:"Month starts on the 1st"}</div></div>
@@ -2029,7 +2042,7 @@ function App(){
     };
   const exportCsv=async()=>{
     const q=v=>{v=String(v==null?"":v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-    const rows=[["Date","Type","Category","Note","Amount (USD)"]];
+    const rows=[["Date","Type","Category","Note","Amount ("+CUR+")"]];
     [...txs].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).forEach(t=>{let c="";try{c=getKC(t.catId).label;}catch(e){}rows.push([t.date,t.type==="income"?"Income":"Expense",c,t.memo||"",t.amount]);});
     const data="\uFEFF"+rows.map(r=>r.map(q).join(",")).join("\r\n");
     const name="kitsune-budget_transactions_"+toISO(today)+".csv";
