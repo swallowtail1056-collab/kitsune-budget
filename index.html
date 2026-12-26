@@ -564,7 +564,7 @@ const periodEnd=(y,m0)=>{if(MS.d>1){const b=MS.name==="end"?m0-1:m0;return new D
 const periodStart=(y,m0)=>{if(MS.d>1){const b=MS.name==="end"?m0-1:m0;return new Date(y,b,MS.d);}return new Date(y,m0,1);};
 const barColor=r=>r>1?"#FF6060":r>=.8?"#E0A030":"#4CAF72";
 
-const APP_VER="1.5.0";
+const APP_VER="1.5.1";
 // ===== 広告(AdMob) ===== 本番に切り替えるときは AD_TEST を false にして、AD_BANNER_ID を自分の広告ユニットIDに変える
 const AD_TEST=true;
 const AD_BANNER_ID="ca-app-pub-3940256099942544/6300978111";
